@@ -1,1 +1,38 @@
 This wiki is still under construction!
+
+# Overview
+If you're reading this, you're probably a developer making an Arma 3 UAV jammer mod. This wiki details how to go about doing that and properly utilize this framework to its fullest potential.
+
+# Creating a simple jammer
+If you're making a simple jammer that keeps the base functionality of the framework intact, then you are in luck. It is very easy to do and works right out of the box.
+
+The method you're looking for is `EJF_fnc_addJammer`. Its parameters are:
+1. Jammer - Object or Position - It is recommended to set this to a unit, though any object should work. Alternatively you can use a position array to define a statically positioned jammer.
+2. Inner Range - Number - The inner radius of the jammer's range. UAVs within this radius are disconnected from their controller.
+3. Outer Range - Number - The outer radius of the jammer's range. UAVs within this radius have a degraded signal.
+4. Detection Range - Number - The detection radius of the jammer. UAVs that enter this radius will alert the jammer owner to the UAV's presence.
+5. Enabled - Boolean (default: `true`) - Whether the jammer is enabled or not.
+6. Jammer Owner - Unit or Null (default: `objNull`) - Jammer owner override. Situationally useful. When `objNull`, the `jammer` parameter is used as the owner, if it has a side. If no side override (next) is present, the side of this unit is used as the jammer's side, if this is present.
+7. Jammer Side - Side (default `0`) - Jammer side. When `0`, uses the owner's side. When any side, the jammer will act as if it is on that side, regardless of who carries the jammer. Useful for hacking jammers. Required for jammers that are statically positioned, otherwise they will target all UAVs.
+8. Jamming Logic Player - JammingLogic (default: `-1`) - The type of jamming logic to use when the jammer (1st param) is a player unit. Primarily used to force player controlled jammers to play tactically by enabling/disabling their jammers when necessary
+9. Jamming Logic AI - JammingLogic (default: `-1`) - The type of jamming logic to use when the jammer (1st param) is not a player unit and not a static position.
+10. Jamming Logic Static - JammingLogic (default: `-1`) - The type of jamming logic to use when the jammer (1st param) is a static position.
+11. Has Custom Action - Number Array (default `[]`) - The types of custom actions this jammer has. When present, disables the default logic of that type. Explained in the custom actions section.
+
+Note on ranges. These numbers are stored as squared values. This prevents an expensive square root calculation when doing the detection loop. This means that setting the value to a negative number will not do anything. If you wish to disable the range, set to 0, or use the has custom action parameter to disable the default logic without making your own. 
+
+It is also expected that the detection range is bigger than the outer range, which is bigger than the inner range. Breaking this pattern will cause the logic to fail as it checks ranges in the necessary order when entering/exiting jammers.
+
+Note on jamming logic parameters. Setting to `-1`, the default, will use the mission declared default from the settings. It is recommended to keep these all at `-1` to allow the mission creator to define their own default logic, but are available if you need to override.
+
+This method can be called from either the client or the server. It will return its newly created jammer (which is a hash map). However, you cannot return across the network, so you will need to make a proxy function if you wish to shuttle the jammer back to the client.
+
+### Example Usages:
+```sqf
+// The simplest jammer is just an inner, outer, and detection range, with a unit.
+[player, 75, 200, 400] call EJF_fnc_addJammer;
+
+// A statically positioned jammer at 0, 0, 0 extending out a kilometer of inner range and 3km of outer range. 
+// Since no side or owner was specified, this jammer will target all UAVs in range.
+[[0, 0, 0], 1000, 3000, 0] call EJF_fnc_addJammer; 
+```
