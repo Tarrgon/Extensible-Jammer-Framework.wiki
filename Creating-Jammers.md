@@ -52,3 +52,87 @@ You can create jammers that are more advanced than just a few numbers, mainly ch
 // all of them, just in case the owner switches.
 [player, _innerRange, _outerRange, _detectionRange, _enabled, objNull, 0, [2, 2, 2, 2]] call EJF_fnc_addJammer;
 ```
+
+# Custom actions
+By default, all jammers will do the same thing. However, if you want, you can disable the default behavior and provide your own. Using the `hasCustomAction` parameter of `addJammer`, you can disable certain types of default logic. This parameter is an array that is given numbers each number will disable a specific kind of logic:
+- 0 - Disables entering detection range
+- 1 - Disables entering outer range
+- 2 - Disables entering inner range
+- 3 - Disables exiting detection range
+- 4 - Disables exiting outer range
+- 5 - Disables exiting inner range
+
+It is recommended to disable actions in pairs. For example, if you're disabling entering inner range, you should also disable exiting inner range.
+
+```sqf
+// Adds a jammer on a player with custom actions for entering and exiting detection range
+[player, _innerRange, _outerRange, _detectionRange, _enabled, objNull, 0, [-1, -1, -1, -1], [0, 3]] call EJF_fnc_addJammer;
+```
+
+Now that you've got a jammer with disabled base logic, how do you actually provide your own? Using the CBA events. You have access to all of the following events:
+- Entering detection range:
+- `EJF_server_UavEnteredDetectionRange`
+- `EJF_client_UavEnteredDetectionRange`
+
+- Entering outer range:
+- `EJF_server_UavEnteredOuterRange`
+- `EJF_client_UavEnteredOuterRange`
+
+- Entering inner range:
+- `EJF_server_UavEnteredInnerRange`
+- `EJF_client_UavEnteredInnerRange`
+
+- Exiting detection range:
+- `EJF_server_UavExitedDetectionRange`
+- `EJF_client_UavExitedDetectionRange`
+
+- Exiting outer range:
+- `EJF_server_UavExitedOuterRange`
+- `EJF_client_UavExitedOuterRange`
+
+- Exiting inner range:
+- `EJF_server_UavExitedInnerRange`
+- `EJF_client_UavExitedInnerRange`
+
+These events are only called if the jammer can target the drone. They are called regardless of whether the jammer has a custom action or not. This allows you to keep base functionality while extending it.
+
+`_server_` variants are only executed on dedicated servers. Use `_client_` events and check `isServer && hasInterface` if necessary.
+
+Each event is called with the same three parameters:
+- 0 - UAV - The UAV that is entering or exiting the range
+- 1 - Jammer - The jammer hash map containing all the jammer data
+- 2 - Distance - The distance the UAV is from the jammer
+
+You will need to check if the jammer in the event is relevant to you using the jammer parameter. EJF Simple Jammers, for example, has a drone detector which tracks drones that have entered the detection range and gives the owner updates on its position. It tracks drones using these events like so:
+
+```sqf
+["EJF_client_UavEnteredDetectionRange", {
+	params ["_uav", "_jammer", "_dist"];
+
+	private _jammerId = _jammer get "id"; // Get the jammer id from the event
+	private _detectorId = EJFSJ_typesToJammerIds getOrDefault ["portableDetector", -1]; // Check if we have a detector, and get its ID if so
+
+        // Check if the jammer in the event is our detector, important because these events fire globally
+	if (_detectorId == _jammerId) then {
+		EJFSJ_detectorTrackedDrones pushBack [_uav, 0]; // Add it to our tracked drones list
+	};
+}] call CBA_fnc_addEventHandler;
+
+["EJF_client_UavExitedDetectionRange", {
+	params ["_uav", "_jammer", "_dist"];
+	private _jammerId = _jammer get "id"; // Get the jammer id from the event
+	private _detectorId = EJFSJ_typesToJammerIds getOrDefault ["portableDetector", -1]; // Check if we have a detector, and get its ID if so
+
+        // Check if the jammer in the event is our detector, important because these events fire globally
+	if (_detectorId == _jammerId) then {
+                // Get the drone's index in the tracked drones array
+		private _index = EJFSJ_detectorTrackedDrones findIf { (_x # 0) isEqualTo _uav };
+
+                // Ensure the drone is actually in there
+		if (_index != -1) then {
+                        // If it is, stop tracking it by removing it from the array
+			EJFSJ_detectorTrackedDrones deleteAt _index;
+		};
+	};
+}] call CBA_fnc_addEventHandler;
+```
