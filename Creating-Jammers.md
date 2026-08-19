@@ -70,27 +70,27 @@ It is recommended to disable actions in pairs. For example, if you're disabling 
 ```
 
 Now that you've got a jammer with disabled base logic, how do you actually provide your own? Using the CBA events. You have access to all of the following events:
-- Entering detection range:
+### Entering detection range:
 - `EJF_server_UavEnteredDetectionRange`
 - `EJF_client_UavEnteredDetectionRange`
 
-- Entering outer range:
+### Entering outer range:
 - `EJF_server_UavEnteredOuterRange`
 - `EJF_client_UavEnteredOuterRange`
 
-- Entering inner range:
+### Entering inner range:
 - `EJF_server_UavEnteredInnerRange`
 - `EJF_client_UavEnteredInnerRange`
 
-- Exiting detection range:
+### Exiting detection range:
 - `EJF_server_UavExitedDetectionRange`
 - `EJF_client_UavExitedDetectionRange`
 
-- Exiting outer range:
+### Exiting outer range:
 - `EJF_server_UavExitedOuterRange`
 - `EJF_client_UavExitedOuterRange`
 
-- Exiting inner range:
+### Exiting inner range:
 - `EJF_server_UavExitedInnerRange`
 - `EJF_client_UavExitedInnerRange`
 
